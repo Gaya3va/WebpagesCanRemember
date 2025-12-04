@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>L0 - Save and Load User Notes</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;padding:0}
+    body{padding:20px;background:#f7fafc;color:#111}
+    .container{max-width:720px;margin:24px auto;background:#fff;border-radius:10px;padding:18px;box-shadow:0 8px 30px rgba(12,12,20,0.06)}
+    h1{font-size:1.25rem;margin:0 0 12px}
+    textarea{width:100%;min-height:220px;padding:12px;border-radius:8px;border:1px solid #e6e9ef;resize:vertical;font-size:1rem;line-height:1.4}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    button{padding:9px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:600}
+    .btn-save{background:#10b981;color:white}
+    .btn-load{background:#3b82f6;color:white}
+    .btn-clear{background:#ef4444;color:white}
+    .status{margin-top:12px;color:#374151;font-size:0.95rem}
+    /* fixed selectors: these target the same element that also has .status */
+    .status.ok{color:#065f46}
+    .status.warn{color:#b45309}
+  </style>
+</head>
+<body>
+  <main class="container" role="main">
+    <h1>L0 - Save and Load User Notes</h1>
+
+    <label for="notes"><strong>Your Notes</strong></label>
+    <textarea id="notes" placeholder="Type your notes here..."></textarea>
+
+    <div class="controls">
+      <button id="saveBtn" class="btn-save">Save Notes</button>
+      <button id="loadBtn" class="btn-load">Load Notes</button>
+      <button id="clearBtn" class="btn-clear">Clear Notes</button>
+    </div>
+
+    <div id="status" class="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'userNotes';
+      const textarea = document.getElementById('notes');
+      const saveBtn = document.getElementById('saveBtn');
+      const loadBtn = document.getElementById('loadBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const statusEl = document.getElementById('status');
+
+      // Utility: show status message
+      function showStatus(message, type = 'ok') {
+        statusEl.textContent = message;
+        // set class to "status ok" or "status warn"
+        statusEl.className = 'status ' + (type === 'ok' ? 'ok' : 'warn');
+      }
+
+      // Validation: non-empty after trimming
+      function isValidNote(text) {
+        return text !== null && text.trim().length > 0;
+      }
+
+      // Save notes to localStorage (with validation)
+      function saveNotes() {
+        const value = textarea.value;
+        if (!isValidNote(value)) {
+          showStatus('Cannot save empty notes. Please type something.', 'warn');
+          return;
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, value);
+          showStatus('Notes saved successfully.', 'ok');
+        } catch (err) {
+          console.error(err);
+          showStatus('Failed to save notes. Storage may be unavailable.', 'warn');
+        }
+      }
+
+      // Load notes from localStorage and display in textarea
+      function loadNotes(showMessage = true) {
+        try {
+          const stored = localStorage.getItem(STORAGE_KEY);
+          if (stored === null) {
+            textarea.value = '';
+            if (showMessage) showStatus('No saved notes found.', 'warn');
+            return;
+          }
+          textarea.value = stored;
+          if (showMessage) showStatus('Notes loaded from storage.', 'ok');
+        } catch (err) {
+          console.error(err);
+          if (showMessage) showStatus('Failed to load notes. Storage may be unavailable.', 'warn');
+        }
+      }
+
+      // Clear notes from storage and textarea
+      function clearNotes() {
+        const had = localStorage.getItem(STORAGE_KEY) !== null;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          textarea.value = '';
+          showStatus(had ? 'Saved notes cleared.' : 'No saved notes to clear.', 'ok');
+        } catch (err) {
+          console.error(err);
+          showStatus('Failed to clear notes. Storage may be unavailable.', 'warn');
+        }
+      }
+
+      // Event handlers
+      saveBtn.addEventListener('click', saveNotes);
+      loadBtn.addEventListener('click', () => loadNotes(true));
+      clearBtn.addEventListener('click', () => {
+        if (confirm('Are you sure you want to clear saved notes?')) clearNotes();
+      });
+
+      // On page load: automatically check and load notes (if exist)
+      document.addEventListener('DOMContentLoaded', () => {
+        loadNotes(false); // load quietly without "No saved notes" if none
+        // Provide initial status
+        const exists = localStorage.getItem(STORAGE_KEY) !== null;
+        showStatus(exists ? 'Loaded saved notes.' : 'No saved notes. Start typing and click "Save Notes".', exists ? 'ok' : 'warn');
+      });
+
+      // Optional: save with Ctrl+S (prevent default browser Save dialog)
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          saveNotes();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
