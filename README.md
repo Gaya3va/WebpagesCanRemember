@@ -1,0 +1,2 @@
+# WebpagesCanRemember
+: Local Storage & JSON
